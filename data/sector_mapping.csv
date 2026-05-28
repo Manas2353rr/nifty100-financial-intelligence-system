@@ -1,0 +1,94 @@
+﻿company_id,sector,sub_sector
+TCS,IT,IT Services
+INFY,IT,IT Services
+HCLTECH,IT,IT Services
+WIPRO,IT,IT Services
+TECHM,IT,IT Services
+LTIM,IT,IT Services
+NAUKRI,IT,Internet & Platforms
+BHARTIARTL,Telecom,Wireless Telecom
+HDFCBANK,Banking,Private Bank
+ICICIBANK,Banking,Private Bank
+KOTAKBANK,Banking,Private Bank
+AXISBANK,Banking,Private Bank
+INDUSINDBK,Banking,Private Bank
+SBIN,Banking,Public Bank
+BANKBARODA,Banking,Public Bank
+PNB,Banking,Public Bank
+CANBK,Banking,Public Bank
+BAJFINANCE,NBFC,Consumer Finance
+BAJAJFINSV,NBFC,Financial Services
+CHOLAFIN,NBFC,Vehicle Finance
+SHRIRAMFIN,NBFC,Vehicle Finance
+JIOFIN,NBFC,Financial Services
+PFC,NBFC,Power Finance
+RECLTD,NBFC,Power Finance
+IRFC,NBFC,Infra Finance
+BAJAJHLDNG,NBFC,Holding Company
+HDFCLIFE,Insurance,Life Insurance
+SBILIFE,Insurance,Life Insurance
+LICI,Insurance,Life Insurance
+ICICIPRULI,Insurance,Life Insurance
+ICICIGI,Insurance,General Insurance
+RELIANCE,Energy,Diversified Energy
+ONGC,Energy,Upstream Oil & Gas
+BPCL,Energy,Downstream Oil & Gas
+IOC,Energy,Downstream Oil & Gas
+GAIL,Energy,Gas Distribution
+ATGL,Energy,Gas Distribution
+NTPC,Power,Power Generation
+ADANIPOWER,Power,Power Generation
+ADANIGREEN,Power,Renewable Energy
+ADANIENSOL,Power,Renewable Energy
+TATAPOWER,Power,Power Generation
+JSWENERGY,Power,Power Generation
+NHPC,Power,Hydropower
+POWERGRID,Power,Power Transmission
+COALINDIA,Power,Coal Mining
+ADANIENT,Infrastructure,Conglomerate
+ADANIPORTS,Infrastructure,Ports & Logistics
+LT,Infrastructure,Engineering & Construction
+SIEMENS,Infrastructure,Industrial Equipment
+ABB,Infrastructure,Industrial Equipment
+BEL,Infrastructure,Defence Electronics
+HAL,Infrastructure,Defence Aerospace
+BHEL,Infrastructure,Heavy Engineering
+AMBUJACEM,Cement,Cement
+SHREECEM,Cement,Cement
+GRASIM,Cement,Diversified Materials
+TATASTEEL,Metals,Steel
+JSWSTEEL,Metals,Steel
+JINDALSTEL,Metals,Steel
+HINDALCO,Metals,Aluminium
+MARUTI,Auto,Passenger Vehicles
+TATAMOTORS,Auto,Diversified Auto
+M&M,Auto,Utility Vehicles
+BAJAJ-AUTO,Auto,Two Wheelers
+HEROMOTOCO,Auto,Two Wheelers
+EICHERMOT,Auto,Two Wheelers
+TVSMOTOR,Auto,Two Wheelers
+MOTHERSON,Auto,Auto Ancillary
+SUNPHARMA,Pharma,Diversified Pharma
+DRREDDY,Pharma,Diversified Pharma
+CIPLA,Pharma,Diversified Pharma
+DIVISLAB,Pharma,API & CRAMS
+TORNTPHARM,Pharma,Branded Generics
+APOLLOHOSP,Healthcare,Hospital
+HINDUNILVR,FMCG,Diversified FMCG
+ITC,FMCG,Diversified FMCG
+NESTLEIND,FMCG,Food & Beverages
+BRITANNIA,FMCG,Food & Beverages
+DABUR,FMCG,Health & Beauty
+GODREJCP,FMCG,Personal Care
+TATACONSUM,FMCG,Food & Beverages
+PIDILITIND,FMCG,Specialty Chemicals
+ASIANPAINT,Paints,Decorative Paints
+DLF,Real Estate,Residential
+LODHA,Real Estate,Residential
+DMART,Retail,Hypermarket
+TRENT,Retail,Fashion Retail
+TITAN,Retail,Jewellery & Watches
+BOSCHLTD,Auto,Auto Ancillary
+HAVELLS,Consumer Electronics,Electrical Equipment
+INDIGO,Aviation,Passenger Airlines
+IRCTC,Travel,Rail Ticketing & Catering

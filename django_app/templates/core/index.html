@@ -1,0 +1,169 @@
+{% extends "core/base.html" %}
+{% block title %}Nifty 100 Intelligence — Overview{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Nifty 100 Financial Intelligence</h1>
+    <p class="page-sub">ML-scored financial health across India's top 100 listed companies · 12 years of data</p>
+  </div>
+
+  <!-- Universe KPIs -->
+  <div class="kpi-grid mt-2" style="margin-bottom:1.5rem">
+    <div class="kpi">
+      <div class="kpi-label">Companies</div>
+      <div class="kpi-value">{{ total_companies }}</div>
+      <div class="kpi-sub">Nifty 100 universe</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Universe avg score</div>
+      <div class="kpi-value">{{ universe_avg }}</div>
+      <div class="kpi-sub">out of 100</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Good or better</div>
+      <div class="kpi-value kpi-up">{{ label_counts.EXCELLENT|add:label_counts.GOOD }}</div>
+      <div class="kpi-sub">score ≥ 60</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Weak or poor</div>
+      <div class="kpi-value kpi-down">{{ label_counts.WEAK|add:label_counts.POOR }}</div>
+      <div class="kpi-sub">score &lt; 40</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Sectors covered</div>
+      <div class="kpi-value">{{ sector_data|length }}</div>
+      <div class="kpi-sub">across economy</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Health Distribution -->
+    <div class="card">
+      <div class="card-title">Health label distribution</div>
+      <div class="chart-box" style="height:200px">
+        <canvas id="distChart" role="img" aria-label="Bar chart of company health label distribution across 5 bands from Excellent to Poor"></canvas>
+      </div>
+    </div>
+
+    <!-- Sector count -->
+    <div class="card">
+      <div class="card-title">Companies by sector</div>
+      <div class="chart-box" style="height:200px">
+        <canvas id="sectorChart" role="img" aria-label="Horizontal bar chart of company count by sector"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top 10 Leaderboard -->
+  <div class="card mt-3">
+    <div class="card-title">Top 10 — highest health scores</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Symbol</th>
+            <th>Company</th>
+            <th>Sector</th>
+            <th>Score</th>
+            <th>Label</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for co in top_companies %}
+          <tr>
+            <td class="td-mono" style="color:var(--text3)">{{ forloop.counter }}</td>
+            <td>
+              <a href="{% url 'company-detail' co.symbol %}" class="td-mono" style="font-weight:500;color:var(--text)">
+                {{ co.symbol }}
+              </a>
+            </td>
+            <td style="color:var(--text2)">{{ co.company_name }}</td>
+            <td><span class="sector-pill">{{ co.sector }}</span></td>
+            <td>
+              <div class="score-bar-wrap">
+                <div class="score-bar">
+                  <div class="score-bar-fill" style="width:{{ co.health_score|floatformat:0 }}%;background:{{ co.health_score|floatformat:0 }}"></div>
+                </div>
+                <span class="score-num td-mono">{{ co.health_score|floatformat:1 }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge badge-{{ co.health_label|lower }}">{{ co.health_label }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-2">
+      <a href="{% url 'company-list' %}" style="font-size:13px;color:var(--accent)">View all companies →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const distData = {
+  labels: ['Excellent', 'Good', 'Average', 'Weak', 'Poor'],
+  counts: [{{ label_counts.EXCELLENT }}, {{ label_counts.GOOD }}, {{ label_counts.AVERAGE }}, {{ label_counts.WEAK }}, {{ label_counts.POOR }}],
+  colors: ['#1db954','#2ecc71','#f39c12','#e74c3c','#922b21'],
+};
+
+new Chart(document.getElementById('distChart'), {
+  type: 'bar',
+  data: {
+    labels: distData.labels,
+    datasets: [{
+      data:            distData.counts,
+      backgroundColor: distData.colors.map(c => c + '99'),
+      borderColor:     distData.colors,
+      borderWidth:     1,
+      borderRadius:    4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 10 } }
+    }
+  }
+});
+
+const sectorData = [{% for s in sector_data %}{ sector: "{{ s.sector }}", count: {{ s.count }} },{% endfor %}];
+sectorData.sort((a,b) => b.count - a.count);
+
+new Chart(document.getElementById('sectorChart'), {
+  type: 'bar',
+  data: {
+    labels: sectorData.map(d => d.sector),
+    datasets: [{
+      data:            sectorData.map(d => d.count),
+      backgroundColor: 'rgba(79,142,247,0.6)',
+      borderColor:     '#4f8ef7',
+      borderWidth:     1,
+      borderRadius:    3,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 2 } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Colour score bars in table
+document.querySelectorAll('.score-bar-fill').forEach(el => {
+  const w = parseFloat(el.style.width);
+  el.style.background = scoreColor(w);
+});
+</script>
+{% endblock %}

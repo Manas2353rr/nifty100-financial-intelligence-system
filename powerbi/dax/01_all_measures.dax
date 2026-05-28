@@ -1,0 +1,677 @@
+// ============================================================
+// DAX Measures — Nifty 100 Financial Intelligence
+// All 7 Dashboards
+// ============================================================
+// PASTE EACH SECTION into Power BI via:
+//   Modeling tab → New Measure (or New Table for calculated tables)
+// Measures are organised by Dashboard. Create them in a
+// dedicated Measures table (Home → Enter Data → name it "_Measures")
+// ============================================================
+
+
+// ════════════════════════════════════════════════════════════
+// TABLE: _Measures  (empty anchor table for all measures)
+// ════════════════════════════════════════════════════════════
+// Create via: Modeling → New Table
+//   _Measures = DATATABLE("Placeholder", STRING, {{""}})
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 1 — Company Overview
+// Single company deep-dive: P&L, B/S, CF trend + KPI cards
+// ════════════════════════════════════════════════════════════
+
+// Latest year sales (respects slicer selection)
+[D1 Latest Sales (₹ Cr)] =
+VAR LatestYear =
+    CALCULATE(
+        MAX(fact_profit_loss[sort_order]),
+        NOT fact_profit_loss[is_ttm]
+    )
+RETURN
+    CALCULATE(
+        SUM(fact_profit_loss[sales]),
+        fact_profit_loss[sort_order] = LatestYear
+    )
+
+[D1 Latest Net Profit (₹ Cr)] =
+VAR LatestYear =
+    CALCULATE(
+        MAX(fact_profit_loss[sort_order]),
+        NOT fact_profit_loss[is_ttm]
+    )
+RETURN
+    CALCULATE(
+        SUM(fact_profit_loss[net_profit]),
+        fact_profit_loss[sort_order] = LatestYear
+    )
+
+[D1 Latest OPM %] =
+VAR LatestYear =
+    CALCULATE(
+        MAX(fact_profit_loss[sort_order]),
+        NOT fact_profit_loss[is_ttm]
+    )
+RETURN
+    CALCULATE(
+        AVERAGE(fact_profit_loss[opm_pct]),
+        fact_profit_loss[sort_order] = LatestYear
+    )
+
+[D1 Latest Net Margin %] =
+VAR LatestYear =
+    CALCULATE(
+        MAX(fact_profit_loss[sort_order]),
+        NOT fact_profit_loss[is_ttm]
+    )
+RETURN
+    CALCULATE(
+        AVERAGE(fact_profit_loss[net_profit_margin_pct]),
+        fact_profit_loss[sort_order] = LatestYear
+    )
+
+// YoY Sales Growth %
+[D1 Sales YoY Growth %] =
+VAR CurrentYear =
+    CALCULATE(
+        MAX(fact_profit_loss[sort_order]),
+        NOT fact_profit_loss[is_ttm]
+    )
+VAR PrevYear =
+    CALCULATE(
+        MAX(fact_profit_loss[sort_order]),
+        fact_profit_loss[sort_order] < CurrentYear,
+        NOT fact_profit_loss[is_ttm]
+    )
+VAR CurrentSales =
+    CALCULATE(SUM(fact_profit_loss[sales]),
+        fact_profit_loss[sort_order] = CurrentYear)
+VAR PrevSales =
+    CALCULATE(SUM(fact_profit_loss[sales]),
+        fact_profit_loss[sort_order] = PrevYear)
+RETURN
+    DIVIDE(CurrentSales - PrevSales, ABS(PrevSales)) * 100
+
+// YoY Net Profit Growth %
+[D1 Net Profit YoY Growth %] =
+VAR CurrentYear =
+    CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+VAR PrevYear =
+    CALCULATE(MAX(fact_profit_loss[sort_order]),
+        fact_profit_loss[sort_order] < CurrentYear, NOT fact_profit_loss[is_ttm])
+VAR Current = CALCULATE(SUM(fact_profit_loss[net_profit]), fact_profit_loss[sort_order] = CurrentYear)
+VAR Prev    = CALCULATE(SUM(fact_profit_loss[net_profit]), fact_profit_loss[sort_order] = PrevYear)
+RETURN DIVIDE(Current - Prev, ABS(Prev)) * 100
+
+// Latest EPS
+[D1 Latest EPS (₹)] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN
+    CALCULATE(AVERAGE(fact_profit_loss[eps]), fact_profit_loss[sort_order] = LatestYear)
+
+// Latest Interest Coverage
+[D1 Interest Coverage] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN
+    CALCULATE(AVERAGE(fact_profit_loss[interest_coverage]), fact_profit_loss[sort_order] = LatestYear)
+
+// Latest D/E Ratio
+[D1 Debt to Equity] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN
+    CALCULATE(AVERAGE(fact_balance_sheet[debt_to_equity]), fact_balance_sheet[sort_order] = LatestYear)
+
+// Latest Total Assets
+[D1 Total Assets (₹ Cr)] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN
+    CALCULATE(SUM(fact_balance_sheet[total_assets]), fact_balance_sheet[sort_order] = LatestYear)
+
+// Latest Free Cash Flow
+[D1 Free Cash Flow (₹ Cr)] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN
+    CALCULATE(SUM(fact_cash_flow[free_cash_flow]), fact_cash_flow[sort_order] = LatestYear)
+
+// Latest OCF
+[D1 Operating Cash Flow (₹ Cr)] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN
+    CALCULATE(SUM(fact_cash_flow[operating_activity]), fact_cash_flow[sort_order] = LatestYear)
+
+// Health Score card
+[D1 Health Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[overall_score]))
+
+[D1 Health Label] =
+    CALCULATE(SELECTEDVALUE(fact_ml_scores[health_label], "N/A"))
+
+// ROE from companies table
+[D1 ROE %] =
+    AVERAGE(dim_company[roe_pct])
+
+[D1 ROCE %] =
+    AVERAGE(dim_company[roce_pct])
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 2 — Sector Intelligence
+// Sector comparison: margins, leverage, growth, health by sector
+// ════════════════════════════════════════════════════════════
+
+[D2 Sector Avg OPM %] =
+    CALCULATE(
+        AVERAGEX(
+            FILTER(fact_profit_loss, NOT fact_profit_loss[is_ttm]),
+            fact_profit_loss[opm_pct]
+        )
+    )
+
+[D2 Sector Avg Net Margin %] =
+    CALCULATE(
+        AVERAGEX(
+            FILTER(fact_profit_loss, NOT fact_profit_loss[is_ttm]),
+            fact_profit_loss[net_profit_margin_pct]
+        )
+    )
+
+[D2 Sector Avg D/E] =
+    CALCULATE(
+        AVERAGEX(
+            FILTER(fact_balance_sheet, NOT fact_balance_sheet[is_ttm]),
+            fact_balance_sheet[debt_to_equity]
+        )
+    )
+
+[D2 Sector Total Revenue (₹ Cr)] =
+    CALCULATE(
+        SUMX(
+            FILTER(fact_profit_loss,
+                fact_profit_loss[sort_order] =
+                    CALCULATE(
+                        MAX(fact_profit_loss[sort_order]),
+                        NOT fact_profit_loss[is_ttm]
+                    )
+            ),
+            fact_profit_loss[sales]
+        )
+    )
+
+[D2 Sector Total Profit (₹ Cr)] =
+    CALCULATE(
+        SUMX(
+            FILTER(fact_profit_loss,
+                fact_profit_loss[sort_order] =
+                    CALCULATE(
+                        MAX(fact_profit_loss[sort_order]),
+                        NOT fact_profit_loss[is_ttm]
+                    )
+            ),
+            fact_profit_loss[net_profit]
+        )
+    )
+
+[D2 Sector Company Count] =
+    DISTINCTCOUNT(dim_company[symbol])
+
+[D2 Sector Avg Health Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[overall_score]))
+
+// Sector profit margin rank (used in conditional formatting)
+[D2 Sector Margin Rank] =
+    RANKX(
+        ALL(dim_company[sector]),
+        [D2 Sector Avg Net Margin %],
+        ,
+        DESC,
+        DENSE
+    )
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 3 — Profitability Deep Dive
+// Margins, ROA, ROE, expense ratios — trend + cross-company
+// ════════════════════════════════════════════════════════════
+
+// 3Y Average OPM (smoothed)
+[D3 3Y Avg OPM %] =
+VAR MaxSort =
+    CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+VAR MinSort3Y =
+    MAXX(
+        TOPN(3,
+            FILTER(
+                ALL(fact_profit_loss),
+                fact_profit_loss[symbol] = SELECTEDVALUE(dim_company[symbol])
+                && NOT fact_profit_loss[is_ttm]
+            ),
+            fact_profit_loss[sort_order], DESC
+        ),
+        fact_profit_loss[sort_order]
+    )
+RETURN
+    CALCULATE(
+        AVERAGE(fact_profit_loss[opm_pct]),
+        fact_profit_loss[sort_order] >= MinSort3Y,
+        NOT fact_profit_loss[is_ttm]
+    )
+
+[D3 3Y Avg Net Margin %] =
+    CALCULATE(
+        AVERAGEX(
+            TOPN(3,
+                FILTER(fact_profit_loss, NOT fact_profit_loss[is_ttm]),
+                fact_profit_loss[sort_order], DESC
+            ),
+            fact_profit_loss[net_profit_margin_pct]
+        )
+    )
+
+[D3 3Y Avg ROA %] =
+    CALCULATE(
+        AVERAGEX(
+            TOPN(3,
+                FILTER(fact_profit_loss, NOT fact_profit_loss[is_ttm]),
+                fact_profit_loss[sort_order], DESC
+            ),
+            fact_profit_loss[return_on_assets]
+        )
+    )
+
+// Profitability score (from ML) as card
+[D3 Profitability Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[profitability_score]))
+
+// Expense ratio trend (latest)
+[D3 Latest Expense Ratio %] =
+VAR LatestYear =
+    CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN
+    CALCULATE(AVERAGE(fact_profit_loss[expense_ratio_pct]),
+        fact_profit_loss[sort_order] = LatestYear)
+
+// For waterfall chart: revenue → expenses → operating profit → other income → interest → depreciation → tax → net profit
+[D3 Revenue Bridge Sales] =
+VAR L = CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN CALCULATE(SUM(fact_profit_loss[sales]), fact_profit_loss[sort_order] = L)
+
+[D3 Revenue Bridge Expenses (negative)] =
+VAR L = CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN -1 * CALCULATE(SUM(fact_profit_loss[expenses]), fact_profit_loss[sort_order] = L)
+
+[D3 Revenue Bridge Interest (negative)] =
+VAR L = CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN -1 * CALCULATE(SUM(fact_profit_loss[interest]), fact_profit_loss[sort_order] = L)
+
+[D3 Revenue Bridge Depreciation (negative)] =
+VAR L = CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN -1 * CALCULATE(SUM(fact_profit_loss[depreciation]), fact_profit_loss[sort_order] = L)
+
+[D3 Revenue Bridge Net Profit] =
+VAR L = CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+RETURN CALCULATE(SUM(fact_profit_loss[net_profit]), fact_profit_loss[sort_order] = L)
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 4 — Growth Analytics
+// Sales CAGR, profit CAGR, EPS trend, stock CAGR
+// ════════════════════════════════════════════════════════════
+
+// CAGR from fact_analysis (pre-computed)
+[D4 Sales CAGR 10Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[compounded_sales_growth_pct]),
+        fact_analysis[period_label] = "10Y"
+    )
+
+[D4 Sales CAGR 5Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[compounded_sales_growth_pct]),
+        fact_analysis[period_label] = "5Y"
+    )
+
+[D4 Sales CAGR 3Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[compounded_sales_growth_pct]),
+        fact_analysis[period_label] = "3Y"
+    )
+
+[D4 Profit CAGR 10Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[compounded_profit_growth_pct]),
+        fact_analysis[period_label] = "10Y"
+    )
+
+[D4 Profit CAGR 5Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[compounded_profit_growth_pct]),
+        fact_analysis[period_label] = "5Y"
+    )
+
+[D4 Profit CAGR 3Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[compounded_profit_growth_pct]),
+        fact_analysis[period_label] = "3Y"
+    )
+
+[D4 Stock CAGR 10Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[stock_price_cagr_pct]),
+        fact_analysis[period_label] = "10Y"
+    )
+
+[D4 Stock CAGR 5Y %] =
+    CALCULATE(
+        AVERAGE(fact_analysis[stock_price_cagr_pct]),
+        fact_analysis[period_label] = "5Y"
+    )
+
+// EPS Growth Rate (latest vs 3 years ago)
+[D4 EPS CAGR 3Y %] =
+VAR LatestSort =
+    CALCULATE(MAX(fact_profit_loss[sort_order]), NOT fact_profit_loss[is_ttm])
+VAR OldSorts =
+    TOPN(3,
+        FILTER(
+            ALL(fact_profit_loss),
+            fact_profit_loss[symbol] = SELECTEDVALUE(dim_company[symbol])
+            && NOT fact_profit_loss[is_ttm]
+        ),
+        fact_profit_loss[sort_order], ASC
+    )
+VAR LatestEPS = CALCULATE(AVERAGE(fact_profit_loss[eps]), fact_profit_loss[sort_order] = LatestSort)
+VAR OldEPS    = AVERAGEX(OldSorts, fact_profit_loss[eps])
+RETURN
+    IF(
+        OldEPS > 0 && LatestEPS > 0,
+        (POWER(LatestEPS / OldEPS, 1/3) - 1) * 100,
+        BLANK()
+    )
+
+// Growth Score card
+[D4 Growth Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[growth_score]))
+
+// Revenue trend sparkline value
+[D4 Revenue (₹ Cr)] =
+    CALCULATE(SUM(fact_profit_loss[sales]), NOT fact_profit_loss[is_ttm])
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 5 — Balance Sheet & Leverage
+// Capital structure, debt, assets, equity trend
+// ════════════════════════════════════════════════════════════
+
+[D5 Total Borrowings (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(SUM(fact_balance_sheet[borrowings]), fact_balance_sheet[sort_order] = L)
+
+[D5 Total Equity (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(SUM(fact_balance_sheet[total_equity]), fact_balance_sheet[sort_order] = L)
+
+[D5 Total Assets (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(SUM(fact_balance_sheet[total_assets]), fact_balance_sheet[sort_order] = L)
+
+[D5 Debt to Equity Latest] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(AVERAGE(fact_balance_sheet[debt_to_equity]), fact_balance_sheet[sort_order] = L)
+
+[D5 Equity Ratio %] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN
+    CALCULATE(AVERAGE(fact_balance_sheet[equity_ratio]), fact_balance_sheet[sort_order] = L) * 100
+
+// Asset composition (for stacked bar)
+[D5 Fixed Assets (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(SUM(fact_balance_sheet[fixed_assets]), fact_balance_sheet[sort_order] = L)
+
+[D5 CWIP (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(SUM(fact_balance_sheet[cwip]), fact_balance_sheet[sort_order] = L)
+
+[D5 Investments (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+RETURN CALCULATE(SUM(fact_balance_sheet[investments]), fact_balance_sheet[sort_order] = L)
+
+// Leverage Score (ML)
+[D5 Leverage Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[leverage_score]))
+
+// YoY change in D/E
+[D5 D/E YoY Change] =
+VAR CurrentSort = CALCULATE(MAX(fact_balance_sheet[sort_order]), NOT fact_balance_sheet[is_ttm])
+VAR PrevSort    = CALCULATE(MAX(fact_balance_sheet[sort_order]),
+    fact_balance_sheet[sort_order] < CurrentSort, NOT fact_balance_sheet[is_ttm])
+VAR CurrentDE   = CALCULATE(AVERAGE(fact_balance_sheet[debt_to_equity]), fact_balance_sheet[sort_order] = CurrentSort)
+VAR PrevDE      = CALCULATE(AVERAGE(fact_balance_sheet[debt_to_equity]), fact_balance_sheet[sort_order] = PrevSort)
+RETURN CurrentDE - PrevDE
+
+// D/E Direction label (for icon conditional formatting)
+[D5 D/E Direction] =
+    IF([D5 D/E YoY Change] > 0, "↑ Rising", IF([D5 D/E YoY Change] < 0, "↓ Falling", "→ Stable"))
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 6 — Cash Flow Quality
+// OCF, FCF, capex proxy, cash conversion
+// ════════════════════════════════════════════════════════════
+
+[D6 Latest OCF (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN CALCULATE(SUM(fact_cash_flow[operating_activity]), fact_cash_flow[sort_order] = L)
+
+[D6 Latest FCF (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN CALCULATE(SUM(fact_cash_flow[free_cash_flow]), fact_cash_flow[sort_order] = L)
+
+[D6 Latest ICF (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN CALCULATE(SUM(fact_cash_flow[investing_activity]), fact_cash_flow[sort_order] = L)
+
+[D6 Latest FinCF (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN CALCULATE(SUM(fact_cash_flow[financing_activity]), fact_cash_flow[sort_order] = L)
+
+[D6 Cash Conversion Ratio] =
+VAR L = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN CALCULATE(AVERAGE(fact_cash_flow[cash_conversion_ratio]), fact_cash_flow[sort_order] = L)
+
+// Count of years with positive FCF (last 5)
+[D6 FCF Positive Years (of 5)] =
+VAR MaxSort = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+VAR Top5Sorts =
+    TOPN(5,
+        FILTER(ALL(fact_cash_flow),
+            fact_cash_flow[symbol] = SELECTEDVALUE(dim_company[symbol])
+            && NOT fact_cash_flow[is_ttm]
+        ),
+        fact_cash_flow[sort_order], DESC
+    )
+RETURN
+    COUNTROWS(FILTER(Top5Sorts, fact_cash_flow[free_cash_flow] > 0))
+
+// Capex proxy (negative investing CF as positive capex)
+[D6 Capex Proxy (₹ Cr)] =
+VAR L = CALCULATE(MAX(fact_cash_flow[sort_order]), NOT fact_cash_flow[is_ttm])
+RETURN ABS(CALCULATE(SUM(fact_cash_flow[investing_activity]), fact_cash_flow[sort_order] = L))
+
+// Cash Flow Score (ML)
+[D6 CashFlow Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[cashflow_score]))
+
+// 3Y Average FCF
+[D6 3Y Avg FCF (₹ Cr)] =
+    AVERAGEX(
+        TOPN(3,
+            FILTER(fact_cash_flow, NOT fact_cash_flow[is_ttm]),
+            fact_cash_flow[sort_order], DESC
+        ),
+        fact_cash_flow[free_cash_flow]
+    )
+
+// FCF to Sales ratio
+[D6 FCF to Sales %] =
+    DIVIDE([D6 Latest FCF (₹ Cr)], [D1 Latest Sales (₹ Cr)]) * 100
+
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD 7 — ML Health Score Leaderboard
+// Full 100-company ranking, spider chart, health distribution
+// ════════════════════════════════════════════════════════════
+
+[D7 Overall Health Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[overall_score]))
+
+[D7 Profitability Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[profitability_score]))
+
+[D7 Growth Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[growth_score]))
+
+[D7 Leverage Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[leverage_score]))
+
+[D7 CashFlow Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[cashflow_score]))
+
+[D7 Dividend Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[dividend_score]))
+
+[D7 Trend Score] =
+    CALCULATE(AVERAGE(fact_ml_scores[trend_score]))
+
+// Health label rank (for sorted leaderboard table)
+[D7 Health Rank] =
+    RANKX(
+        ALL(dim_company[symbol]),
+        [D7 Overall Health Score],
+        ,
+        DESC,
+        DENSE
+    )
+
+// Label colour (hex string — use in conditional formatting rules)
+[D7 Score Color Hex] =
+    SWITCH(
+        TRUE(),
+        [D7 Overall Health Score] >= 80, "#1DB954",
+        [D7 Overall Health Score] >= 60, "#2ECC71",
+        [D7 Overall Health Score] >= 40, "#F39C12",
+        [D7 Overall Health Score] >= 20, "#E74C3C",
+        "#922B21"
+    )
+
+// Count by health band (for donut / distribution chart)
+[D7 Count EXCELLENT] =
+    CALCULATE(
+        DISTINCTCOUNT(fact_ml_scores[symbol]),
+        fact_ml_scores[health_label] = "EXCELLENT"
+    )
+
+[D7 Count GOOD] =
+    CALCULATE(
+        DISTINCTCOUNT(fact_ml_scores[symbol]),
+        fact_ml_scores[health_label] = "GOOD"
+    )
+
+[D7 Count AVERAGE] =
+    CALCULATE(
+        DISTINCTCOUNT(fact_ml_scores[symbol]),
+        fact_ml_scores[health_label] = "AVERAGE"
+    )
+
+[D7 Count WEAK] =
+    CALCULATE(
+        DISTINCTCOUNT(fact_ml_scores[symbol]),
+        fact_ml_scores[health_label] = "WEAK"
+    )
+
+[D7 Count POOR] =
+    CALCULATE(
+        DISTINCTCOUNT(fact_ml_scores[symbol]),
+        fact_ml_scores[health_label] = "POOR"
+    )
+
+// Universe average for benchmark line
+[D7 Universe Avg Score] =
+    CALCULATE(
+        AVERAGE(fact_ml_scores[overall_score]),
+        ALL(dim_company)
+    )
+
+// Sector best-in-class (used in sector drill-through)
+[D7 Sector Top Score] =
+    CALCULATE(
+        MAX(fact_ml_scores[overall_score]),
+        ALLEXCEPT(dim_company, dim_company[sector])
+    )
+
+
+// ════════════════════════════════════════════════════════════
+// SHARED / UTILITY MEASURES (used across dashboards)
+// ════════════════════════════════════════════════════════════
+
+// Dynamic title based on company slicer selection
+[Util Selected Company] =
+    SELECTEDVALUE(dim_company[company_name], "All Companies")
+
+[Util Selected Symbol] =
+    SELECTEDVALUE(dim_company[symbol], "ALL")
+
+[Util Selected Sector] =
+    SELECTEDVALUE(dim_company[sector], "All Sectors")
+
+// Blank test (drives show/hide via field parameter)
+[Util Has Data] =
+    IF(COUNTROWS(fact_profit_loss) > 0, 1, BLANK())
+
+// Number formatter — sales in ₹ Cr with K/Lakh/Cr suffix
+// (Use as dynamic format string in Format → Custom)
+// Example: "₹ " & FORMAT([D1 Latest Sales], "#,##0") & " Cr"
+
+// ════════════════════════════════════════════════════════════
+// CALCULATED TABLES (Modeling → New Table)
+// ════════════════════════════════════════════════════════════
+
+// Table: Spider chart data unpivot for Dashboard 7
+// (paste as New Table)
+//
+// ML_Spider =
+// UNION(
+//     SELECTCOLUMNS(fact_ml_scores, "symbol", [symbol], "dimension", "Profitability", "score", [profitability_score]),
+//     SELECTCOLUMNS(fact_ml_scores, "symbol", [symbol], "dimension", "Growth",        "score", [growth_score]),
+//     SELECTCOLUMNS(fact_ml_scores, "symbol", [symbol], "dimension", "Leverage",      "score", [leverage_score]),
+//     SELECTCOLUMNS(fact_ml_scores, "symbol", [symbol], "dimension", "Cash Flow",     "score", [cashflow_score]),
+//     SELECTCOLUMNS(fact_ml_scores, "symbol", [symbol], "dimension", "Dividend",      "score", [dividend_score]),
+//     SELECTCOLUMNS(fact_ml_scores, "symbol", [symbol], "dimension", "Trend",         "score", [trend_score])
+// )
+//
+// Then use ML_Spider[score] in a Radar chart visual with
+// ML_Spider[dimension] as axis and filter by symbol slicer.
+
+
+// ════════════════════════════════════════════════════════════
+// RELATIONSHIPS TO CREATE IN MODEL VIEW
+// ════════════════════════════════════════════════════════════
+//
+//  dim_company[symbol]  1──*  fact_profit_loss[symbol]
+//  dim_company[symbol]  1──*  fact_balance_sheet[symbol]
+//  dim_company[symbol]  1──*  fact_cash_flow[symbol]
+//  dim_company[symbol]  1──*  fact_analysis[symbol]
+//  dim_company[symbol]  1──*  fact_ml_scores[symbol]
+//  dim_company[symbol]  1──*  fact_pros_cons[symbol]
+//  dim_year[year_id]    1──*  fact_profit_loss[year_id]
+//  dim_year[year_id]    1──*  fact_balance_sheet[year_id]
+//  dim_year[year_id]    1──*  fact_cash_flow[year_id]
+//
+//  Cross-filter direction: Single (dim → fact)
+//  All relationships: Active

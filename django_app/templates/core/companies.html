@@ -1,0 +1,82 @@
+{% extends "core/base.html" %}
+{% block title %}Companies — Nifty 100 Intelligence{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Companies</h1>
+    <p class="page-sub">Browse and filter all {{ companies|length }} companies</p>
+  </div>
+
+  <form method="get" class="controls">
+    <input class="form-input" type="text" name="q" value="{{ search }}" placeholder="Search symbol or name…" style="width:200px">
+    <select class="form-select" name="sector" onchange="this.form.submit()">
+      <option value="">All sectors</option>
+      {% for s in sectors %}
+      <option value="{{ s }}" {% if s == selected_sector %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select class="form-select" name="sort" onchange="this.form.submit()">
+      <option value="health_score" {% if sort == "health_score" %}selected{% endif %}>Sort: Health score</option>
+      <option value="name"         {% if sort == "name" %}selected{% endif %}>Sort: Name</option>
+      <option value="sector"       {% if sort == "sector" %}selected{% endif %}>Sort: Sector</option>
+    </select>
+    <button type="submit" class="form-select" style="cursor:pointer;background:var(--accent2);border-color:var(--accent);color:#fff">Search</button>
+    {% if search or selected_sector %}
+    <a href="{% url 'company-list' %}" style="font-size:13px;color:var(--text3);align-self:center">Clear ×</a>
+    {% endif %}
+  </form>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
+    {% for co in companies %}
+    <a href="{% url 'company-detail' co.symbol %}" style="text-decoration:none">
+      <div class="card" style="transition:border-color .15s;cursor:pointer" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.6rem">
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--mono)">{{ co.symbol }}</div>
+            <div style="font-size:12px;color:var(--text2);margin-top:2px">{{ co.company_name|truncatechars:28 }}</div>
+          </div>
+          {% if co.health_label %}
+          <span class="badge badge-{{ co.health_label|lower }}">{{ co.health_label }}</span>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:.6rem">
+          {% if co.health_score %}
+          <div style="font-size:22px;font-weight:600;font-family:var(--mono)" class="score-val" data-score="{{ co.health_score|floatformat:1 }}">
+            {{ co.health_score|floatformat:1 }}
+          </div>
+          <div class="score-bar" style="flex:1">
+            <div class="score-bar-fill" style="width:{{ co.health_score|floatformat:0 }}%"></div>
+          </div>
+          {% else %}
+          <div style="font-size:13px;color:var(--text3)">No score</div>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="sector-pill" style="font-size:10px">{{ co.sector }}</span>
+          {% if co.roe_pct %}<span style="font-size:11px;color:var(--text3)">ROE {{ co.roe_pct|floatformat:0 }}%</span>{% endif %}
+        </div>
+      </div>
+    </a>
+    {% empty %}
+    <div class="card" style="grid-column:1/-1;text-align:center;padding:2rem">
+      <p class="text-muted">No companies found for this filter.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.score-bar-fill').forEach(el => {
+  const w = parseFloat(el.style.width);
+  el.style.background = scoreColor(w);
+});
+document.querySelectorAll('.score-val').forEach(el => {
+  el.style.color = scoreColor(parseFloat(el.dataset.score));
+});
+</script>
+{% endblock %}

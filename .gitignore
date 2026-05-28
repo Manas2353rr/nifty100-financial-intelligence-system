@@ -1,0 +1,94 @@
+# ── Environment & Secrets ──────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Python ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pdb
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+pip-wheel-metadata/
+
+# ── Virtual Environments ────────────────────────────────────────────
+nifty/
+.venv/
+venv/
+env/
+ENV/
+pyvenv.cfg
+
+# ── Django ─────────────────────────────────────────────────────────
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+django_app/staticfiles/
+django_app/mediafiles/
+django_app/media/
+
+# ── Data Files ─────────────────────────────────────────────────────
+data/raw/
+data/clean/
+data/warehouse/
+*.csv
+!sector_mapping.csv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.pickle
+*.pkl
+
+# ── Notebooks ──────────────────────────────────────────────────────
+notebooks/.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ── Power BI ───────────────────────────────────────────────────────
+*.pbix
+powerbi/docs/
+
+# ── Database ───────────────────────────────────────────────────────
+*.sql.bak
+*.dump
+*.db
+
+# ── Docker ─────────────────────────────────────────────────────────
+docker-compose.override.yml
+
+# ── Testing & Coverage ─────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+test-results/
+
+# ── IDEs & Editors ─────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── ML Artifacts ───────────────────────────────────────────────────
+*.joblib
+*.h5
+*.model
+models/
+ml_outputs/
+
+# ── Logs & Temp ────────────────────────────────────────────────────
+logs/
+*.log
+tmp/
+temp/

@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}
+{% block title %}Sectors — Nifty 100 Intelligence{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Sector Overview</h1>
+    <p class="page-sub">{{ sector_stats|length }} sectors across the Nifty 100 universe</p>
+  </div>
+
+  <div class="card mt-2">
+    <div class="card-title">Companies by sector</div>
+    <div class="chart-box" style="height:{{ sector_stats|length|add:2 }}0px;min-height:300px">
+      <canvas id="sectorBar" role="img" aria-label="Horizontal bar chart showing number of companies per sector"></canvas>
+    </div>
+  </div>
+
+  <div class="card mt-2">
+    <div class="card-title">All sectors</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sector</th>
+            <th class="td-right">Companies</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sector_stats %}
+          <tr>
+            <td style="color:var(--text);font-weight:500">{{ s.sector }}</td>
+            <td class="td-right td-mono">{{ s.company_count }}</td>
+            <td>
+              <a href="{% url 'company-list' %}?sector={{ s.sector }}"
+                 style="font-size:12px;color:var(--accent)">View companies →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const sectors = [{% for s in sector_stats %}"{{ s.sector }}",{% endfor %}];
+const counts  = [{% for s in sector_stats %}{{ s.company_count }},{% endfor %}];
+const wrapH   = Math.max(300, sectors.length * 32 + 60);
+document.querySelector('.chart-box').style.height = wrapH + 'px';
+
+new Chart(document.getElementById('sectorBar'), {
+  type: 'bar',
+  data: {
+    labels: sectors,
+    datasets: [{
+      data: counts,
+      backgroundColor: 'rgba(79,142,247,0.65)',
+      borderColor: '#4f8ef7',
+      borderWidth: 1,
+      borderRadius: 3,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 1 } },
+      y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+    }
+  }
+});
+</script>
+{% endblock %}
